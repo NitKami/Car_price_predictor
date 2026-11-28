@@ -1,106 +1,70 @@
-# 🚗 Car Price Predictor
+# Used Car Price Estimator
 
-A machine learning project to **predict the resale price of a car** based on various vehicle attributes using a **Linear Regression** model.
+Estimates the resale price of a used car in India from its brand, age, kilometres, fuel, transmission, ownership and engine specs, with a Streamlit app to try it.
 
----
+This is a rework of my first version, which used plain linear regression with brands coded as the numbers 1–31. That model was never properly evaluated, and when I tested it, it predicted a **negative price for 86 of 1,344 test cars**. The new version fixes the encoding, models log price, and compares five models on the same held-out data.
 
-## 📚 Dataset
-- **Source**: `Cardetails.csv`
-- **Features**:
-  - Car Brand (Name)
-  - Year of Manufacture
-  - Kilometers Driven
-  - Fuel Type (Diesel, Petrol, LPG, CNG)
-  - Seller Type (Dealer, Individual, Trustmark Dealer)
-  - Transmission Type (Manual, Automatic)
-  - Ownership History
-  - Mileage (kmpl)
-  - Engine Capacity (CC)
-  - Max Power (bhp)
-  - Number of Seats
-- **Target**: Selling Price
+## Results
 
-**Note**: Dataset is not uploaded to GitHub due to size limitations.
+6,717 listings after cleaning, 80/20 train-test split (random seed 42), plus 5-fold cross-validation on the training set:
 
----
+| Model | Test R² | CV R² | MAE (₹) | Typical error (MAPE) | Negative predictions |
+|---|---|---|---|---|---|
+| Median baseline | -0.03 | -0.04 | 2,70,783 | 80.5% | 0 |
+| Linear regression on raw price (old approach) | 0.757 | 0.687 | 1,35,642 | 47.5% | 86 |
+| Ridge on log price | 0.887 | 0.849 | 91,465 | 20.7% | 0 |
+| Random forest on log price | 0.926 | 0.888 | 73,427 | 17.0% | 0 |
+| **Gradient boosting on log price** | **0.926** | **0.892** | **71,825** | **16.2%** | **0** |
 
-## 🛠️ Workflow
-1. **Data Cleaning**
-   - Handling missing values
-   - Encoding categorical variables
-2. **Feature Selection**
-   - Selecting relevant features impacting car price
-3. **Model Building**
-   - Linear Regression model
-   - Model evaluation using R² Score and RMSE
-4. **Model Deployment**
-   - Streamlit application for interactive predictions
+I picked the final model by cross-validation score on the training data, not by the test set, so the test numbers are an honest estimate. Gradient boosting and random forest are almost tied; gradient boosting has the slightly lower error.
 
----
+![Actual vs predicted prices on the test set](reports/actual_vs_predicted.png)
 
-## 🚀 How to Run Locally
+The points sit close to the line across the whole range, from ₹30,000 hatchbacks to ₹60 lakh luxury cars. The model is least accurate on cheap, old cars, where condition matters more than anything in the data.
 
-1. Clone the repository:
-    ```bash
-    git clone https://github.com/yourusername/Car-Price-Predictor.git
-    cd Car-Price-Predictor
-    ```
+## What I changed and why
 
-2. Create a virtual environment (optional but recommended):
-    ```bash
-    python -m venv venv
-    source venv/bin/activate    # Linux/Mac
-    venv\Scripts\activate      # Windows
-    ```
+- **Log price as the target.** Prices range from ₹30,000 to ₹1 crore, so a raw-price model is dominated by a few expensive cars. Training on log(price) makes errors relative, and converting back with exp() means a prediction can never be negative.
+- **One-hot encoding instead of numbering brands 1–31.** Numbering told the model that brand 31 (Opel) is "more" than brand 1 (Maruti), which means nothing. Brands with fewer than 10 cars are grouped together, so a rare or unseen brand doesn't break the model.
+- **Owner as an ordered feature** (first < second < third owner), since that order really does matter.
+- **Car age** instead of year, measured from 2020, the newest year in the data.
+- **Duplicates removed before splitting.** 1,200+ listings were exact duplicates; leaving them in would put the same car in both train and test and inflate the score.
+- **One shared cleaning function** (`features.py`) used by both training and the app, so they can't drift apart.
 
-3. Install the required packages:
-    ```bash
-    pip install -r requirements.txt
-    ```
+## Run it
 
-4. Run the Streamlit App:
-    ```bash
-    streamlit run car_price_app.py
-    ```
-
----
-
-## 📦 Requirements
-> Example `requirements.txt` content:
-
-```text
-pandas>=1.5.3
-numpy>=1.24.2
-scikit-learn>=1.2.2
-streamlit>=1.22.0
+```bash
+pip install -r requirements.txt
+python train.py            # trains all models, prints the table above, saves model.pkl (about 20 seconds)
+streamlit run car_price_app.py
 ```
 
-✅ Using common and stable versions to ensure smooth setup.
+The app shows the estimate in lakh with a likely range based on the model's typical error, and warns you when the brand is rare in the data.
 
----
-
-## 📁 Project Structure
+```bash
+pytest                     # cleaning, no negative prices, unseen brands
 ```
-Car-Price-Predictor/
-├── car_price_app.py            # Streamlit web app script
-├── car_price_model.pkl         # Saved Linear Regression model
-├── requirements.txt            # List of required libraries
-└── README.md                   # Project documentation
+
+## Data
+
+`Cardetails.csv`: 8,128 used-car listings from CarDekho (a widely used Kaggle dataset), with name, year, selling price, kilometres, fuel, seller type, transmission, owner, mileage, engine, max power, torque and seats. I dropped torque (inconsistent units) and rows with missing specs.
+
+## Limitations
+
+- Prices are from listings up to 2020 and aren't adjusted for today's market.
+- Listing prices are what sellers asked, not what cars actually sold for.
+- The data has no information about condition, accidents or location, which explains a lot of the remaining error.
+
+## Files
+
+```
+train.py              trains and compares the models, saves model.pkl and reports/
+features.py           cleaning shared by training and the app
+car_price_app.py      Streamlit app
+Car_Price_Model.ipynb my original notebook (first version, kept for reference)
+reports/              metrics.json and the actual-vs-predicted chart
+tests/
 ```
 
 ---
-
-## 🌟 Future Enhancements
-- Incorporate ensemble models (Random Forest, XGBoost)
-- Deploy the app using platforms like Heroku or AWS
-- Add additional car features for better prediction accuracy
-- Implement model explainability (SHAP values)
-
----
-
-## 👨‍💻 Author
-**Nishnat Dangoria**  
-_Passionate about building impactful machine learning projects!_
-
----
-
+Nishnat Dangoria · [LinkedIn](https://www.linkedin.com/in/nishnat-d/)
