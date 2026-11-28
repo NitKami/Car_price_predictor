@@ -1,0 +1,52 @@
+{
+  "rows": 6717,
+  "test_rows": 1344,
+  "best_model": "Gradient boosting (log price)",
+  "models": {
+    "Median baseline": {
+      "r2": -0.032,
+      "rmse": 475980,
+      "mae": 270783,
+      "mape_pct": 80.5,
+      "negative_predictions": 0,
+      "cv_r2_mean": -0.041,
+      "cv_r2_std": 0.013
+    },
+    "Linear regression (raw price)": {
+      "r2": 0.757,
+      "rmse": 230940,
+      "mae": 135642,
+      "mape_pct": 47.5,
+      "negative_predictions": 86,
+      "cv_r2_mean": 0.687,
+      "cv_r2_std": 0.03
+    },
+    "Ridge (log price)": {
+      "r2": 0.887,
+      "rmse": 157751,
+      "mae": 91465,
+      "mape_pct": 20.7,
+      "negative_predictions": 0,
+      "cv_r2_mean": 0.849,
+      "cv_r2_std": 0.016
+    },
+    "Random forest (log price)": {
+      "r2": 0.926,
+      "rmse": 127641,
+      "mae": 73433,
+      "mape_pct": 17.0,
+      "negative_predictions": 0,
+      "cv_r2_mean": 0.888,
+      "cv_r2_std": 0.036
+    },
+    "Gradient boosting (log price)": {
+      "r2": 0.929,
+      "rmse": 125030,
+      "mae": 71532,
+      "mape_pct": 16.2,
+      "negative_predictions": 0,
+      "cv_r2_mean": 0.893,
+      "cv_r2_std": 0.047
+    }
+  }
+}
